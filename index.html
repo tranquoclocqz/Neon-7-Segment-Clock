@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neon 7-Segment Clock</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background-color: #1a1a1a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+      }
+      .clock-container {
+        display: flex;
+        gap: 15px;
+        padding: 25px;
+        border-radius: 5px;
+        border: 2px solid #333;
+        background-color: #000;
+      }
+      .segment {
+        position: absolute;
+        background-color: #1a1a1a;
+        opacity: 0.15;
+        transition: 0.15s ease-in-out;
+        border-radius: 4px;
+      }
+      .segment.active {
+        opacity: 1;
+        background-color: #0f0;
+        box-shadow: 0 0 10px #0f0, 0 0 20px #0f0, 0 0 40px rgba(0, 255, 0, 0.5);
+      }
+      .digit {
+        position: relative;
+        width: 60px;
+        height: 100px;
+        transform: skew(-5deg);
+      }
+      .a {
+        top: 0;
+        left: 10px;
+        right: 10px;
+        height: 8px;
+      }
+      .b {
+        top: 10px;
+        right: 0;
+        width: 8px;
+        height: 35px;
+      }
+      .c {
+        bottom: 10px;
+        right: 0;
+        width: 8px;
+        height: 35px;
+      }
+      .d {
+        bottom: 0;
+        left: 10px;
+        right: 10px;
+        height: 8px;
+      }
+      .f {
+        top: 10px;
+        left: 0;
+        width: 8px;
+        height: 35px;
+      }
+      .e {
+        bottom: 10px;
+        left: 0;
+        width: 8px;
+        height: 35px;
+      }
+      .g {
+        top: 46px;
+        left: 10px;
+        right: 10px;
+        height: 8px;
+      }
+      .s {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        animation: pulse 1s infinite;
+        background-color: #0f0;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.2;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="clock-container">
+      <div class="digit" id="hour-tens">
+        <div class="segment a"></div>
+        <div class="segment b"></div>
+        <div class="segment c"></div>
+        <div class="segment d"></div>
+        <div class="segment e"></div>
+        <div class="segment f"></div>
+        <div class="segment g"></div>
+      </div>
+      <div class="digit" id="hour-units">
+        <div class="segment a"></div>
+        <div class="segment b"></div>
+        <div class="segment c"></div>
+        <div class="segment d"></div>
+        <div class="segment e"></div>
+        <div class="segment f"></div>
+        <div class="segment g"></div>
+      </div>
+      <div class="s">
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+      <div class="digit" id="minute-tens">
+        <div class="segment a"></div>
+        <div class="segment b"></div>
+        <div class="segment c"></div>
+        <div class="segment d"></div>
+        <div class="segment e"></div>
+        <div class="segment f"></div>
+        <div class="segment g"></div>
+      </div>
+      <div class="digit" id="minute-units">
+        <div class="segment a"></div>
+        <div class="segment b"></div>
+        <div class="segment c"></div>
+        <div class="segment d"></div>
+        <div class="segment e"></div>
+        <div class="segment f"></div>
+        <div class="segment g"></div>
+      </div>
+      <div class="s">
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </div>
+      <div class="digit" id="second-tens">
+        <div class="segment a"></div>
+        <div class="segment b"></div>
+        <div class="segment c"></div>
+        <div class="segment d"></div>
+        <div class="segment e"></div>
+        <div class="segment f"></div>
+        <div class="segment g"></div>
+      </div>
+      <div class="digit" id="second-units">
+        <div class="segment a"></div>
+        <div class="segment b"></div>
+        <div class="segment c"></div>
+        <div class="segment d"></div>
+        <div class="segment e"></div>
+        <div class="segment f"></div>
+        <div class="segment g"></div>
+      </div>
+    </div>
+    <script>
+      class NeonClock {
+        constructor() {
+          // mapping which segments are active or inactive for digit 0-9
+          // order [a,b,c,d,e,f,g]
+          this.digitMap = {
+            0: [1, 1, 1, 1, 1, 1, 0],
+            1: [0, 1, 1, 0, 0, 0, 0],
+            2: [1, 1, 0, 1, 1, 0, 1],
+            3: [1, 1, 1, 1, 0, 0, 1],
+            4: [0, 1, 1, 0, 0, 1, 1],
+            5: [1, 0, 1, 1, 0, 1, 1],
+            6: [1, 0, 1, 1, 1, 1, 1],
+            7: [1, 1, 1, 0, 0, 0, 0],
+            8: [1, 1, 1, 1, 1, 1, 1],
+            9: [1, 1, 1, 1, 0, 1, 1],
+          };
+
+          // class names corresponding to the 7 segments
+          this.segmentClasses = ["a", "b", "c", "d", "e", "f", "g"];
+
+          // select DOM elements using document.querySelector
+          this.els = {
+            h1: document.querySelector("#hour-tens"),
+            h2: document.querySelector("#hour-units"),
+            m1: document.querySelector("#minute-tens"),
+            m2: document.querySelector("#minute-units"),
+            s1: document.querySelector("#second-tens"),
+            s2: document.querySelector("#second-units"),
+          };
+          this.init();
+        }
+
+        init() {
+          this.updateTime();
+          setInterval(() => {
+            this.updateTime();
+          }, 1000);
+        }
+
+        updateTime() {
+          const now = new Date();
+          const hour = now.getHours().toString().padStart(2, "0");
+          const minute = now.getMinutes().toString().padStart(2, "0");
+          const second = now.getSeconds().toString().padStart(2, "0");
+
+          this.renderDigit(this.els.h1, hour[0]);
+          this.renderDigit(this.els.h2, hour[1]);
+
+          this.renderDigit(this.els.m1, minute[0]);
+          this.renderDigit(this.els.m2, minute[1]);
+
+          this.renderDigit(this.els.s1, second[0]);
+          this.renderDigit(this.els.s2, second[1]);
+        }
+
+        renderDigit(el, value) {
+          const map = this.digitMap[parseInt(value)];
+
+          this.segmentClasses.forEach((cls, index) => {
+            const segment = el.querySelector(`.${cls}`);
+
+            if (map[index] === 1) {
+              segment.classList.add("active");
+            } else {
+              segment.classList.remove("active");
+            }
+          });
+        }
+      }
+      document.addEventListener("DOMContentLoaded", () => {
+        new NeonClock();
+      });
+    </script>
+  </body>
+</html>
